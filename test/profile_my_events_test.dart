@@ -34,6 +34,7 @@ void main() {
     expect(find.text('Events created'), findsOneWidget);
     expect(find.text('Events joined'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Log out'));
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to SuMeet'), findsOneWidget);
