@@ -6,6 +6,7 @@ import '../../models/event.dart';
 import '../../routes.dart';
 import '../../services/auth_service.dart';
 import '../../services/event_service.dart';
+import '../../services/saved_events_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/confirmation_dialog.dart';
@@ -92,6 +93,18 @@ class EventDetailScreen extends StatelessWidget {
     messenger.showSnackBar(const SnackBar(content: Text('Event cancelled')));
   }
 
+  /// Star in the app bar: saves to / removes from users/{uid}/saved.
+  Future<void> _toggleSaved(BuildContext context, Event event) async {
+    final saved = context.read<SavedEventsService>();
+    final wasSaved = saved.isSaved(event.id);
+    final error = await saved.toggle(event.id);
+    if (!context.mounted) return;
+    _snack(
+      context,
+      error ?? (wasSaved ? 'Removed from saved' : 'Saved to My Events'),
+    );
+  }
+
   Future<void> _report(BuildContext context, Event event, String userId) async {
     final reason = await showReportSheet(context);
     if (reason == null || !context.mounted) return;
@@ -143,6 +156,7 @@ class EventDetailScreen extends StatelessWidget {
     }
 
     final isOrganizer = event.isOrganizer(me.id);
+    final isSaved = context.watch<SavedEventsService>().isSaved(event.id);
     final organizer = auth.userById(event.organizerId);
     final attendees = auth.usersByIds(event.attendeeIds);
     final text = Theme.of(context).textTheme;
@@ -151,6 +165,12 @@ class EventDetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Event'),
         actions: [
+          IconButton(
+            tooltip: isSaved ? 'Remove from saved' : 'Save event',
+            icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+            color: isSaved ? AppColors.primary : null,
+            onPressed: () => _toggleSaved(context, event),
+          ),
           if (!isOrganizer)
             PopupMenuButton<String>(
               tooltip: 'More',
