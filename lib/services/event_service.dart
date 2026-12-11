@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
-import '../data/mock_data.dart';
 import '../models/event.dart';
 import '../models/event_report.dart';
 import '../utils/validators.dart';
+import 'event_repository.dart';
 
 /// Date chips on Home.
 enum DateFilter {
@@ -16,21 +18,74 @@ enum DateFilter {
 }
 
 /// All event data and rules (join, leave, create, edit, cancel, report).
-/// In-memory for now; the public API is what screens should rely on.
 ///
-/// Mutating methods that can fail for a user-facing reason return
-/// `String?`: null on success, otherwise a message for a SnackBar.
+/// Data flow: Firestore -> [EventRepository.watchEvents] (stream of
+/// [Event] models) -> this service keeps the latest list -> screens read it
+/// with `context.watch<EventService>()` and rebuild on every change.
+///
+/// Actions return `Future<String?>`: null on success, otherwise a message
+/// for a SnackBar. Rules are checked here first (instant feedback), and the
+/// repository checks the ones that matter for races again (joining a full
+/// event, reporting twice).
 class EventService extends ChangeNotifier {
-  final List<Event> _events;
-  final List<EventReport> _reports = [];
+  /// Slow requests give up after this, so the UI never waits forever.
+  static const requestTimeout = Duration(seconds: 10);
+
+  final EventRepository _repo;
   final DateTime Function() _clock;
-  int _nextId = 100;
+  StreamSubscription<List<Event>>? _subscription;
+
+  List<Event> _events = [];
+  bool _isLoading = true;
+  String? _loadError;
 
   /// [clock] is injectable for tests.
-  EventService({bool seed = true, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now,
-      _events = [] {
-    if (seed) _events.addAll(MockData.events(_clock()));
+  EventService({
+    required EventRepository repository,
+    DateTime Function()? clock,
+  }) : _repo = repository,
+       _clock = clock ?? DateTime.now {
+    _listen();
+  }
+
+  // ----------------------------------------------------------------- state
+
+  /// True until the first list arrives from the data source.
+  bool get isLoading => _isLoading;
+
+  /// Set when loading failed; screens show it with a Retry button.
+  String? get loadError => _loadError;
+
+  void _listen() {
+    _subscription?.cancel();
+    _subscription = _repo.watchEvents().listen(
+      (events) {
+        _events = events;
+        _isLoading = false;
+        _loadError = null;
+        notifyListeners();
+      },
+      onError: (Object error, StackTrace _) {
+        _isLoading = false;
+        _loadError =
+            'Could not load events. Check your connection and try again.';
+        notifyListeners();
+      },
+    );
+  }
+
+  /// Called by the Retry button on error screens.
+  void retry() {
+    _isLoading = true;
+    _loadError = null;
+    notifyListeners();
+    _listen();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
   }
 
   // ---------------------------------------------------------------- queries
@@ -91,14 +146,10 @@ class EventService extends ChangeNotifier {
   int createdCount(String userId) => createdEvents(userId).length;
   int joinedCount(String userId) => joinedEvents(userId).length;
 
-  List<EventReport> get reports => List.unmodifiable(_reports);
-
   // -------------------------------------------------------------- mutations
 
   /// Creates an event with the organizer as its first attendee.
-  /// Throws [ArgumentError] if the data is invalid; screens should run the
-  /// [Validators] on the form first so this never fires in practice.
-  Event createEvent({
+  Future<String?> createEvent({
     required String organizerId,
     required String title,
     required EventCategory category,
@@ -108,16 +159,17 @@ class EventService extends ChangeNotifier {
     String description = '',
     String? imageUrl,
   }) {
-    _validateEventData(
+    final error = _validateEventData(
       title: title,
       dateTime: dateTime,
       location: location,
       maxParticipants: maxParticipants,
       description: description,
     );
+    if (error != null) return Future.value(error);
 
     final event = Event(
-      id: 'e${_nextId++}',
+      id: '', // Firestore assigns the real id
       title: title.trim(),
       category: category,
       dateTime: dateTime,
@@ -128,13 +180,11 @@ class EventService extends ChangeNotifier {
       attendeeIds: [organizerId],
       imageUrl: imageUrl,
     );
-    _events.add(event);
-    notifyListeners();
-    return event;
+    return _run(() => _repo.createEvent(event));
   }
 
   /// Only the organizer can edit. Capacity can't drop below current attendees.
-  String? updateEvent({
+  Future<String?> updateEvent({
     required String eventId,
     required String userId,
     required String title,
@@ -145,96 +195,100 @@ class EventService extends ChangeNotifier {
     String description = '',
   }) {
     final event = eventById(eventId);
-    if (event == null) return 'Event not found';
+    if (event == null) return Future.value('Event not found');
     if (!event.isOrganizer(userId)) {
-      return 'Only the organizer can edit this event';
+      return Future.value('Only the organizer can edit this event');
     }
+    final error = _validateEventData(
+      title: title,
+      dateTime: dateTime,
+      location: location,
+      maxParticipants: maxParticipants,
+      description: description,
+      currentAttendees: event.attendeeCount,
+    );
+    if (error != null) return Future.value(error);
 
-    try {
-      _validateEventData(
-        title: title,
-        dateTime: dateTime,
-        location: location,
-        maxParticipants: maxParticipants,
-        description: description,
-        currentAttendees: event.attendeeCount,
-      );
-    } on ArgumentError catch (e) {
-      return e.message as String;
-    }
-
-    _replace(
-      event.copyWith(
-        title: title.trim(),
-        category: category,
-        dateTime: dateTime,
-        location: location,
-        maxParticipants: maxParticipants,
-        description: description.trim(),
+    return _run(
+      () => _repo.updateEvent(
+        event.copyWith(
+          title: title.trim(),
+          category: category,
+          dateTime: dateTime,
+          location: location,
+          maxParticipants: maxParticipants,
+          description: description.trim(),
+        ),
       ),
     );
-    return null;
   }
 
-  /// Organizer cancels: the event is removed for everyone.
-  String? cancelEvent(String eventId, String userId) {
+  /// Organizer cancels: the event is deleted for everyone.
+  Future<String?> cancelEvent(String eventId, String userId) {
     final event = eventById(eventId);
-    if (event == null) return 'Event not found';
+    if (event == null) return Future.value('Event not found');
     if (!event.isOrganizer(userId)) {
-      return 'Only the organizer can cancel this event';
+      return Future.value('Only the organizer can cancel this event');
     }
-
-    _events.removeWhere((e) => e.id == eventId);
-    notifyListeners();
-    return null;
+    return _run(() => _repo.deleteEvent(eventId));
   }
 
-  String? joinEvent(String eventId, String userId) {
+  Future<String?> joinEvent(String eventId, String userId) {
     final event = eventById(eventId);
-    if (event == null) return 'Event not found';
-    if (event.isAttending(userId)) return 'You already joined this event';
+    if (event == null) return Future.value('Event not found');
+    if (event.isAttending(userId)) {
+      return Future.value('You already joined this event');
+    }
     if (event.dateTime.isBefore(_clock())) {
-      return 'This event has already started';
+      return Future.value('This event has already started');
     }
-    if (event.isFull) return 'This event is full';
-
-    _replace(event.copyWith(attendeeIds: [...event.attendeeIds, userId]));
-    return null;
+    if (event.isFull) return Future.value('This event is full');
+    return _run(() => _repo.joinEvent(eventId, userId));
   }
 
-  String? leaveEvent(String eventId, String userId) {
+  Future<String?> leaveEvent(String eventId, String userId) {
     final event = eventById(eventId);
-    if (event == null) return 'Event not found';
+    if (event == null) return Future.value('Event not found');
     if (event.isOrganizer(userId)) {
-      return 'Organizers can\'t leave; cancel the event instead';
+      return Future.value('Organizers can\'t leave; cancel the event instead');
     }
-    if (!event.isAttending(userId)) return 'You are not in this event';
-
-    _replace(
-      event.copyWith(
-        attendeeIds: event.attendeeIds.where((id) => id != userId).toList(),
-      ),
-    );
-    return null;
+    if (!event.isAttending(userId)) {
+      return Future.value('You are not in this event');
+    }
+    return _run(() => _repo.leaveEvent(eventId, userId));
   }
 
-  String? reportEvent(String eventId, String userId, ReportReason reason) {
-    if (eventById(eventId) == null) return 'Event not found';
-    final already = _reports.any(
-      (r) => r.eventId == eventId && r.reporterId == userId,
-    );
-    if (already) return 'You already reported this event';
-
-    _reports.add(
-      EventReport(
-        eventId: eventId,
-        reporterId: userId,
-        reason: reason,
-        createdAt: _clock(),
+  Future<String?> reportEvent(
+    String eventId,
+    String userId,
+    ReportReason reason,
+  ) {
+    if (eventById(eventId) == null) return Future.value('Event not found');
+    return _run(
+      () => _repo.addReport(
+        EventReport(
+          eventId: eventId,
+          reporterId: userId,
+          reason: reason,
+          createdAt: _clock(),
+        ),
       ),
     );
-    notifyListeners();
-    return null;
+  }
+
+  /// Runs a repository call: null on success, otherwise a user message.
+  /// The screens update from the stream, not from here.
+  Future<String?> _run(Future<void> Function() action) async {
+    try {
+      await action().timeout(requestTimeout);
+      return null;
+    } on EventActionException catch (e) {
+      return e.message;
+    } on TimeoutException {
+      return 'The server is taking too long. Please try again.';
+    } catch (_) {
+      return 'Something went wrong. Please try again.';
+    }
   }
 
   // ---------------------------------------------------------------- helpers
@@ -245,13 +299,8 @@ class EventService extends ChangeNotifier {
       e.location.toLowerCase().contains(q) ||
       e.description.toLowerCase().contains(q);
 
-  void _replace(Event updated) {
-    final i = _events.indexWhere((e) => e.id == updated.id);
-    _events[i] = updated;
-    notifyListeners();
-  }
-
-  void _validateEventData({
+  /// Same rules as the form; null when the data is valid.
+  String? _validateEventData({
     required String title,
     required DateTime dateTime,
     required String location,
@@ -259,7 +308,7 @@ class EventService extends ChangeNotifier {
     required String description,
     int currentAttendees = 0,
   }) {
-    final error =
+    final String? error =
         Validators.eventTitle(title) ??
         Validators.eventDateTime(dateTime, now: _clock()) ??
         Validators.requiredChoice(location, 'Location') ??
@@ -268,6 +317,6 @@ class EventService extends ChangeNotifier {
           currentAttendees: currentAttendees,
         ) ??
         Validators.description(description);
-    if (error != null) throw ArgumentError(error);
+    return error;
   }
 }
