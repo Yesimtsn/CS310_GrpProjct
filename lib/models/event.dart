@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 /// Event categories, matching the filter chips on Home.
 enum EventCategory {
   sports('Sports'),
@@ -7,6 +9,11 @@ enum EventCategory {
 
   final String label;
   const EventCategory(this.label);
+
+  /// Stored as the enum name ("sports"). Unknown or missing values become
+  /// [EventCategory.other] instead of crashing.
+  static EventCategory fromName(Object? name) => EventCategory.values
+      .firstWhere((c) => c.name == name, orElse: () => EventCategory.other);
 }
 
 /// A campus event. Immutable: changes go through [EventService], which
@@ -39,6 +46,62 @@ class Event {
     required this.attendeeIds,
     this.imageUrl,
   });
+
+  /// Builds an Event from a Firestore document (or any map with the same
+  /// keys). Every field has a safe fallback, so a missing or malformed field
+  /// never crashes the app.
+  factory Event.fromMap(String id, Map<String, dynamic>? map) {
+    final m = map ?? const <String, dynamic>{};
+    final image = m['imageUrl'];
+    return Event(
+      id: id,
+      title: _asString(m['title']),
+      category: EventCategory.fromName(m['category']),
+      dateTime: _asDateTime(m['dateTime']),
+      location: _asString(m['location']),
+      maxParticipants: _asInt(m['maxParticipants']),
+      description: _asString(m['description']),
+      organizerId: _asString(m['organizerId']),
+      attendeeIds: m['attendeeIds'] is List
+          ? (m['attendeeIds'] as List).whereType<String>().toList()
+          : <String>[],
+      imageUrl: image is String && image.isNotEmpty ? image : null,
+    );
+  }
+
+  /// Map stored in Firestore. The id is the document id, so it is not stored.
+  Map<String, dynamic> toMap() => {
+    'title': title,
+    'category': category.name,
+    'dateTime': Timestamp.fromDate(dateTime),
+    'location': location,
+    'maxParticipants': maxParticipants,
+    'description': description,
+    'organizerId': organizerId,
+    'attendeeIds': attendeeIds,
+    'imageUrl': imageUrl,
+  };
+
+  static String _asString(Object? v) => v is String ? v : '';
+
+  static int _asInt(Object? v) {
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v) ?? 0;
+    return 0;
+  }
+
+  /// Accepts a Firestore Timestamp, DateTime, epoch milliseconds or ISO text.
+  /// Missing dates become 1970, so the event counts as past and is hidden.
+  static DateTime _asDateTime(Object? v) {
+    if (v is Timestamp) return v.toDate();
+    if (v is DateTime) return v;
+    if (v is int) return DateTime.fromMillisecondsSinceEpoch(v);
+    if (v is String) {
+      final parsed = DateTime.tryParse(v);
+      if (parsed != null) return parsed;
+    }
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
 
   int get attendeeCount => attendeeIds.length;
   int get spotsLeft => maxParticipants - attendeeCount;
