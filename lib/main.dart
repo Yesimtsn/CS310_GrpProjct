@@ -24,7 +24,7 @@ Future<void> main() async {
 
 class SuMeetApp extends StatelessWidget {
   /// Accounts and profiles. The app passes Firebase (see [main]).
-  /// Widget tests leave it null and get in-memory demo accounts instead.
+  /// Tests pass an in-memory one; null means in memory with no accounts.
   final AuthRepository? authRepository;
 
   /// Where events come from. The app passes Firestore (see [main]).
@@ -39,8 +39,9 @@ class SuMeetApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) =>
-              AuthService(repository: authRepository ?? _demoAccounts()),
+          create: (_) => AuthService(
+            repository: authRepository ?? InMemoryAuthRepository(),
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) => EventService(
@@ -58,13 +59,5 @@ class SuMeetApp extends StatelessWidget {
         routes: AppRoutes.table,
       ),
     );
-  }
-
-  static InMemoryAuthRepository _demoAccounts() {
-    final repo = InMemoryAuthRepository();
-    for (final u in MockData.users) {
-      repo.addAccount(u, MockData.passwords[u.email]!);
-    }
-    return repo;
   }
 }

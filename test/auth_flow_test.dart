@@ -1,23 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sumeet/data/mock_data.dart';
-import 'package:sumeet/main.dart';
-import 'package:sumeet/services/auth_repository.dart';
 
-InMemoryAuthRepository _accounts() {
-  final repo = InMemoryAuthRepository();
-  for (final u in MockData.users) {
-    repo.addAccount(u, MockData.passwords[u.email]!);
-  }
-  return repo;
-}
+import 'support/test_accounts.dart';
 
 void main() {
   testWidgets('a saved session opens Home without logging in', (tester) async {
-    final repo = _accounts();
-    await repo.signIn(MockData.demoEmail, MockData.demoPassword);
+    final repo = testAccounts();
+    await repo.signIn(demoEmail, demoPassword);
 
-    await tester.pumpWidget(SuMeetApp(authRepository: repo));
+    await tester.pumpWidget(testApp(accounts: repo));
     // Spinner while the profile loads, then Home.
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.pumpAndSettle();
@@ -28,9 +19,9 @@ void main() {
   testWidgets('logout goes to Login and back cannot reach Home', (
     tester,
   ) async {
-    final repo = _accounts();
-    await repo.signIn(MockData.demoEmail, MockData.demoPassword);
-    await tester.pumpWidget(SuMeetApp(authRepository: repo));
+    final repo = testAccounts();
+    await repo.signIn(demoEmail, demoPassword);
+    await tester.pumpWidget(testApp(accounts: repo));
     await tester.pumpAndSettle();
 
     await tester.tap(
@@ -57,10 +48,10 @@ void main() {
   testWidgets('wrong password shows the message from the auth layer', (
     tester,
   ) async {
-    await tester.pumpWidget(SuMeetApp(authRepository: _accounts()));
+    await tester.pumpWidget(testApp());
     await tester.enterText(
       find.widgetWithText(TextFormField, 'University email'),
-      MockData.demoEmail,
+      demoEmail,
     );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Password'),
@@ -83,11 +74,11 @@ void main() {
       tester.platformDispatcher.clearTextScaleFactorTestValue();
     });
 
-    final repo = _accounts();
-    await tester.pumpWidget(SuMeetApp(authRepository: repo));
+    final repo = testAccounts();
+    await tester.pumpWidget(testApp(accounts: repo));
     await tester.enterText(
       find.widgetWithText(TextFormField, 'University email'),
-      MockData.demoEmail,
+      demoEmail,
     );
     await tester.ensureVisible(find.text('Forgot password?'));
     await tester.tap(find.text('Forgot password?'));
@@ -96,7 +87,7 @@ void main() {
 
     await tester.tap(find.text('Send link'));
     await tester.pumpAndSettle();
-    expect(repo.resetEmails, [MockData.demoEmail]);
+    expect(repo.resetEmails, [demoEmail]);
     expect(find.textContaining('reset link is on its way'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -1,17 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sumeet/data/mock_data.dart';
 import 'package:sumeet/services/auth_repository.dart';
 import 'package:sumeet/services/auth_service.dart';
+
+import 'support/test_accounts.dart';
 
 void main() {
   late InMemoryAuthRepository repo;
   late AuthService auth;
 
   setUp(() async {
-    repo = InMemoryAuthRepository();
-    for (final u in MockData.users) {
-      repo.addAccount(u, MockData.passwords[u.email]!);
-    }
+    repo = testAccounts();
     auth = AuthService(repository: repo);
     await pumpEventQueue(); // first uid event: nobody signed in
   });
@@ -24,7 +22,7 @@ void main() {
   });
 
   test('demo user can log in and out', () async {
-    expect(await auth.login(MockData.demoEmail, MockData.demoPassword), isNull);
+    expect(await auth.login(demoEmail, demoPassword), isNull);
     expect(auth.currentUser?.fullName, 'Demo Student');
     await auth.logout();
     expect(auth.isLoggedIn, isFalse);
@@ -32,7 +30,7 @@ void main() {
 
   test('wrong password is rejected', () async {
     expect(
-      await auth.login(MockData.demoEmail, 'wrongpass'),
+      await auth.login(demoEmail, 'wrongpass'),
       'Incorrect email or password',
     );
     expect(auth.isLoggedIn, isFalse);
@@ -65,7 +63,7 @@ void main() {
   test('duplicate email cannot sign up', () async {
     final err = await auth.signUp(
       fullName: 'Someone',
-      email: MockData.demoEmail,
+      email: demoEmail,
       department: 'CS',
       password: 'secret1',
     );
@@ -74,7 +72,7 @@ void main() {
   });
 
   test('a restored session loads the profile (app restart)', () async {
-    await auth.login(MockData.demoEmail, MockData.demoPassword);
+    await auth.login(demoEmail, demoPassword);
     // New service on the same repository = app restarted, still signed in.
     final restarted = AuthService(repository: repo);
     expect(restarted.isInitializing, isTrue);
@@ -85,21 +83,21 @@ void main() {
   });
 
   test('organizer and attendee names come from profiles', () async {
-    await auth.login(MockData.demoEmail, MockData.demoPassword);
+    await auth.login(demoEmail, demoPassword);
     await pumpEventQueue();
     expect(auth.userById('u2')?.shortName, 'Ayşe Y.');
     expect(auth.usersByIds(['u3', 'missing']).map((u) => u.id), ['u3']);
   });
 
   test('names are cleared on logout', () async {
-    await auth.login(MockData.demoEmail, MockData.demoPassword);
+    await auth.login(demoEmail, demoPassword);
     await pumpEventQueue();
     await auth.logout();
     expect(auth.userById('u2'), isNull);
   });
 
   test('profile edits are saved to users/{uid}', () async {
-    await auth.login(MockData.demoEmail, MockData.demoPassword);
+    await auth.login(demoEmail, demoPassword);
     expect(
       await auth.updateProfile(fullName: 'Demo Renamed', department: 'Math'),
       isNull,
@@ -118,7 +116,7 @@ void main() {
       'Use your @sabanciuniv.edu email',
     );
     expect(await auth.sendPasswordReset(' Demo@sabanciuniv.edu '), isNull);
-    expect(repo.resetEmails, [MockData.demoEmail]);
+    expect(repo.resetEmails, [demoEmail]);
   });
 
   group('Firebase error messages', () {
