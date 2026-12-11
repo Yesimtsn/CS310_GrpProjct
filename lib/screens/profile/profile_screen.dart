@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../routes.dart';
 import '../../services/auth_service.dart';
 import '../../services/event_service.dart';
+import '../../services/settings_service.dart';
 import '../../theme/app_theme.dart';
 
 /// Profile screen: avatar, name, email, department, event counters and
@@ -33,7 +34,7 @@ class ProfileScreen extends StatelessWidget {
             Center(
               child: CircleAvatar(
                 radius: 48,
-                backgroundColor: AppColors.primaryLight,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                 child: Text(
                   me?.initial ?? '?',
                   style: text.headlineMedium?.copyWith(
@@ -49,20 +50,24 @@ class ProfileScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: text.titleLarge?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               me?.email ?? '',
               textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              style: text.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               me?.department ?? '',
               textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              style: text.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 24),
             Row(
@@ -81,6 +86,17 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: SwitchListTile(
+                title: const Text('Dark mode'),
+                secondary: const Icon(Icons.dark_mode_outlined),
+                value: context.watch<SettingsService>().darkMode,
+                onChanged: (v) {
+                  context.read<SettingsService>().setDarkMode(v);
+                },
+              ),
             ),
             const SizedBox(height: 24),
             OutlinedButton(
@@ -119,7 +135,9 @@ class _StatCard extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+              style: text.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

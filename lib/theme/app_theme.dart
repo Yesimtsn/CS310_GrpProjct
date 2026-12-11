@@ -14,13 +14,38 @@ class AppColors {
 }
 
 class AppTheme {
-  static ThemeData get light {
-    final scheme = ColorScheme.fromSeed(
+  static ThemeData get light => _build(
+    ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       primary: AppColors.primary,
       error: AppColors.error,
       surface: AppColors.surface,
-    );
+    ).copyWith(
+      onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textSecondary,
+      outlineVariant: AppColors.border,
+      primaryContainer: AppColors.primaryLight,
+    ),
+    background: AppColors.background,
+  );
+
+  static ThemeData get dark => _build(
+    ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      brightness: Brightness.dark,
+      primary: const Color(0xFF7DB7EA),
+      error: const Color(0xFFEF9A9A),
+      surface: const Color(0xFF1B1F24),
+    ).copyWith(
+      onSurface: const Color(0xFFE5E7EB),
+      onSurfaceVariant: const Color(0xFF9CA3AF),
+      outlineVariant: const Color(0xFF374151),
+      primaryContainer: const Color(0xFF1E3A56),
+    ),
+    background: const Color(0xFF111418),
+  );
+
+  static ThemeData _build(ColorScheme scheme, {required Color background}) {
     final rounded = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
     );
@@ -31,22 +56,22 @@ class AppTheme {
 
     return ThemeData(
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: background,
       fontFamily: 'Poppins',
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
-        border: outline(AppColors.border),
-        enabledBorder: outline(AppColors.border),
-        focusedBorder: outline(AppColors.primary),
-        errorBorder: outline(AppColors.error),
-        focusedErrorBorder: outline(AppColors.error),
+        fillColor: scheme.surface,
+        border: outline(scheme.outlineVariant),
+        enabledBorder: outline(scheme.outlineVariant),
+        focusedBorder: outline(scheme.primary),
+        errorBorder: outline(scheme.error),
+        focusedErrorBorder: outline(scheme.error),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -58,15 +83,15 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(48),
           shape: rounded,
-          side: const BorderSide(color: AppColors.primary),
+          side: BorderSide(color: scheme.primary),
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surface,
+        color: scheme.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
     );

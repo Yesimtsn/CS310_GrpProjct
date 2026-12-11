@@ -194,7 +194,7 @@ class EventDetailScreen extends StatelessWidget {
                   event.title,
                   style: text.titleLarge?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -321,7 +321,7 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.textSecondary),
+          Icon(icon, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -329,7 +329,7 @@ class _InfoRow extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.textPrimary),
+                  ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
             ),
           ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing!],
@@ -353,7 +353,7 @@ class _AttendeeTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 16,
-            backgroundColor: AppColors.primaryLight,
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
             child: Text(
               user.initial,
               style: const TextStyle(
