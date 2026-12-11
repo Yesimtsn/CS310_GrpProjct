@@ -20,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -28,12 +29,17 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    final error = context.read<AuthService>().login(
+  Future<void> _submit() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final error = await context.read<AuthService>().login(
       _email.text,
       _password.text,
     );
+    // On success the AuthGate below may already have swapped this screen
+    // for Home.
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (error != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error)));
@@ -103,7 +109,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     validator: Validators.password,
                   ),
                   const SizedBox(height: 24),
-                  FilledButton(onPressed: _submit, child: const Text('Log in')),
+                  FilledButton(
+                    onPressed: _busy ? null : _submit,
+                    child: _busy
+                        ? const _ButtonSpinner()
+                        : const Text('Log in'),
+                  ),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: () =>
@@ -118,4 +129,15 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+/// Small spinner shown inside a button while a request runs.
+class _ButtonSpinner extends StatelessWidget {
+  const _ButtonSpinner();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(
+    dimension: 20,
+    child: CircularProgressIndicator(strokeWidth: 2),
+  );
 }

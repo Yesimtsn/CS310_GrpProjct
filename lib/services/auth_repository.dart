@@ -24,6 +24,10 @@ abstract class AuthRepository {
   /// restored session, if any) and again on every sign in / sign out.
   Stream<String?> uidChanges();
 
+  /// Uid of the account signed in right now, without waiting. On app start
+  /// Firebase already knows about a saved session here.
+  String? get currentUid;
+
   /// Returns the uid. Throws [AuthActionException] on failure.
   Future<String> signIn(String email, String password);
 
@@ -63,6 +67,9 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Stream<String?> uidChanges() => _auth.authStateChanges().map((u) => u?.uid);
+
+  @override
+  String? get currentUid => _auth.currentUser?.uid;
 
   @override
   Future<String> signIn(String email, String password) => _guard(() async {
@@ -181,6 +188,9 @@ class InMemoryAuthRepository implements AuthRepository {
     yield _currentUid;
     yield* _uidChanges.stream;
   }
+
+  @override
+  String? get currentUid => _currentUid;
 
   void _setUid(String? uid) {
     _currentUid = uid;

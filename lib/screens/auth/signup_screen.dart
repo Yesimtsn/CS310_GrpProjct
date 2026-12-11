@@ -23,6 +23,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _department = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -34,14 +35,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    final error = context.read<AuthService>().signUp(
+  Future<void> _submit() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final error = await context.read<AuthService>().signUp(
       fullName: _name.text,
       email: _email.text,
       department: _department.text,
       password: _password.text,
     );
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (error != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error)));
@@ -117,8 +121,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: _submit,
-                  child: const Text('Create account'),
+                  onPressed: _busy ? null : _submit,
+                  child: _busy
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Create account'),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
