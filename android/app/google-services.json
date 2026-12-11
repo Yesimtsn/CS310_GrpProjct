@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "134226268108",
+    "project_id": "sumeet-f3b5f",
+    "storage_bucket": "sumeet-f3b5f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:134226268108:android:75e4ab91526f121a3fd769",
+        "android_client_info": {
+          "package_name": "edu.sabanciuniv.sumeet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9TgKSflb8jysG9QORoz6Ga5vY2Io2Gz4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
