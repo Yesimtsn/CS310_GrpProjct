@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../routes.dart';
 import '../../services/auth_service.dart';
-import '../../theme/app_theme.dart';
 import '../../utils/validators.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -67,7 +66,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   'Create your account',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 24),

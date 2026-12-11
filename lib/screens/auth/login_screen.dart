@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../routes.dart';
 import '../../services/auth_service.dart';
-import '../../theme/app_theme.dart';
 import '../../utils/validators.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -72,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     textAlign: TextAlign.center,
                     style: text.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -80,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Create and join campus events.',
                     textAlign: TextAlign.center,
                     style: text.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 32),

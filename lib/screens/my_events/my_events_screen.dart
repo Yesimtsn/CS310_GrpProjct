@@ -145,7 +145,7 @@ class _SavedTab extends StatelessWidget {
                 error,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.textSecondary),
+                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
@@ -193,7 +193,7 @@ class _EventList extends StatelessWidget {
             emptyText,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondary),
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
       );
@@ -243,13 +243,13 @@ class _MyEventCard extends StatelessWidget {
                 event.title,
                 style: text.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 '${DateFormatter.card(event.dateTime)}  |  ${event.location}',
-                style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
               // Wrap so a long label or big system font moves the button to
