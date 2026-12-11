@@ -7,6 +7,8 @@ rules_version = '2';
 //                                only add/remove themselves as attendees.
 // reports/{eventId_reporterId}   a user can create one report per event,
 //                                with their own id; nobody can change it.
+// users/{uid}/saved/{eventId}    each user reads and writes only their own
+//                                saved (bookmarked) events.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -43,6 +45,10 @@ service cloud.firestore {
             .difference(request.resource.data.attendeeIds.toSet())
             == [request.auth.uid].toSet()
         );
+    }
+
+    match /users/{userId}/saved/{eventId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
     }
 
     match /reports/{reportId} {

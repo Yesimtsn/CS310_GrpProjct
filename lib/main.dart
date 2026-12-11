@@ -8,12 +8,19 @@ import 'routes.dart';
 import 'services/auth_service.dart';
 import 'services/event_repository.dart';
 import 'services/event_service.dart';
+import 'services/saved_events_repository.dart';
+import 'services/saved_events_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(SuMeetApp(eventRepository: FirestoreEventRepository()));
+  runApp(
+    SuMeetApp(
+      eventRepository: FirestoreEventRepository(),
+      savedEventsRepository: FirestoreSavedEventsRepository(),
+    ),
+  );
 }
 
 class SuMeetApp extends StatelessWidget {
@@ -22,7 +29,14 @@ class SuMeetApp extends StatelessWidget {
   /// so they run without Firebase.
   final EventRepository? eventRepository;
 
-  const SuMeetApp({super.key, this.eventRepository});
+  /// Same idea for each user's saved (bookmarked) events.
+  final SavedEventsRepository? savedEventsRepository;
+
+  const SuMeetApp({
+    super.key,
+    this.eventRepository,
+    this.savedEventsRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +49,14 @@ class SuMeetApp extends StatelessWidget {
                 eventRepository ??
                 InMemoryEventRepository(initial: MockData.events()),
           ),
+        ),
+        // Follows the logged-in user: each user sees only their own saved list.
+        ChangeNotifierProxyProvider<AuthService, SavedEventsService>(
+          create: (_) => SavedEventsService(
+            repository:
+                savedEventsRepository ?? InMemorySavedEventsRepository(),
+          ),
+          update: (_, auth, saved) => saved!..setUser(auth.currentUser?.id),
         ),
       ],
       child: MaterialApp(

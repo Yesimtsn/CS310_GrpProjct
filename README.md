@@ -33,4 +33,4 @@ Demo login: `demo@sabanciuniv.edu` / `demo123`. See [docs/BACKEND.md](docs/BACKE
 
 ## Screens
 
-Login, Sign up, Home (event feed with search and filters), Event Detail (with report sheet), Create Event, Edit Event, My Events (Joined / Created, with Leave and Cancel event) and Profile. Events are stored in Cloud Firestore (`events` and `reports` collections) and update live on every screen. `flutter test` uses an in-memory copy of the data, so tests run without Firebase.
+Login, Sign up, Home (event feed with search and filters), Event Detail (with report sheet), Create Event, Edit Event, My Events (Joined / Created / Saved, with Leave, Cancel event and Remove) and Profile. Events are stored in Cloud Firestore (`events` and `reports` collections) and update live on every screen. `flutter test` uses an in-memory copy of the data, so tests run without Firebase.
