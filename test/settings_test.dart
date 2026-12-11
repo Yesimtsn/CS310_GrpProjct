@@ -6,8 +6,12 @@ import 'package:sumeet/models/event.dart';
 import 'package:sumeet/services/event_service.dart';
 import 'package:sumeet/services/settings_service.dart';
 
+import 'support/test_accounts.dart';
+
 Future<void> _login(WidgetTester tester, SharedPreferences prefs) async {
-  await tester.pumpWidget(SuMeetApp(prefs: prefs));
+  await tester.pumpWidget(
+    SuMeetApp(prefs: prefs, authRepository: testAccounts()),
+  );
   await tester.enterText(
     find.widgetWithText(TextFormField, 'University email'),
     'demo@sabanciuniv.edu',

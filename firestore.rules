@@ -7,6 +7,9 @@ rules_version = '2';
 //                                only add/remove themselves as attendees.
 // reports/{eventId_reporterId}   a user can create one report per event,
 //                                with their own id; nobody can change it.
+// users/{uid}                    profiles: anyone signed in can read (for
+//                                organizer/attendee names); each user can
+//                                only write their own, with their own email.
 // users/{uid}/saved/{eventId}    each user reads and writes only their own
 //                                saved (bookmarked) events.
 service cloud.firestore {
@@ -59,6 +62,18 @@ service cloud.firestore {
         && request.resource.data.reporterId == request.auth.uid
         && reportId == request.resource.data.eventId + '_' + request.auth.uid;
       allow update, delete: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys()
+             .hasOnly(['fullName', 'email', 'department', 'updatedAt'])
+        && request.resource.data.fullName is string
+        && request.resource.data.department is string
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if false;
     }
   }
 }

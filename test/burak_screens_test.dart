@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sumeet/main.dart';
+
+import 'support/test_accounts.dart';
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 
 void main() {
   testWidgets('login shows inline errors for invalid input', (tester) async {
-    await tester.pumpWidget(const SuMeetApp());
+    await tester.pumpWidget(testApp());
     await tester.enterText(_field('University email'), 'a@gmail.com');
     await tester.enterText(_field('Password'), '123');
     await tester.tap(find.text('Log in'));
@@ -17,7 +18,7 @@ void main() {
   });
 
   testWidgets('wrong password stays on login with a message', (tester) async {
-    await tester.pumpWidget(const SuMeetApp());
+    await tester.pumpWidget(testApp());
     await tester.enterText(_field('University email'), 'demo@sabanciuniv.edu');
     await tester.enterText(_field('Password'), 'wrongpass');
     await tester.tap(find.text('Log in'));
@@ -27,7 +28,7 @@ void main() {
   });
 
   Future<void> login(WidgetTester tester) async {
-    await tester.pumpWidget(const SuMeetApp());
+    await tester.pumpWidget(testApp());
     await tester.enterText(_field('University email'), 'demo@sabanciuniv.edu');
     await tester.enterText(_field('Password'), 'demo123');
     await tester.tap(find.text('Log in'));
@@ -50,7 +51,7 @@ void main() {
   });
 
   testWidgets('sign up validates then opens Home', (tester) async {
-    await tester.pumpWidget(const SuMeetApp());
+    await tester.pumpWidget(testApp());
     await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
     expect(find.text('Create your account'), findsOneWidget);

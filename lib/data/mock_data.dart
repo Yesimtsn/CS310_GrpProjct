@@ -1,55 +1,9 @@
-import '../models/app_user.dart';
 import '../models/event.dart';
 
-/// In-memory seed data so the app has content before we add a real backend.
-///
-/// Demo login: demo@sabanciuniv.edu / demo123
+/// In-memory seed events for the widget and unit tests (the app itself
+/// reads events from Firestore). Organizer and attendee ids match the test
+/// accounts in `test/support/test_accounts.dart`.
 class MockData {
-  static const demoEmail = 'demo@sabanciuniv.edu';
-  static const demoPassword = 'demo123';
-
-  static const users = [
-    AppUser(
-      id: 'u1',
-      fullName: 'Demo Student',
-      email: demoEmail,
-      department: 'Computer Science and Engineering',
-    ),
-    AppUser(
-      id: 'u2',
-      fullName: 'Ayşe Yılmaz',
-      email: 'ayse.yilmaz@sabanciuniv.edu',
-      department: 'Industrial Engineering',
-    ),
-    AppUser(
-      id: 'u3',
-      fullName: 'Mehmet Kaya',
-      email: 'mehmet.kaya@sabanciuniv.edu',
-      department: 'Economics',
-    ),
-    AppUser(
-      id: 'u4',
-      fullName: 'Zeynep Demir',
-      email: 'zeynep.demir@sabanciuniv.edu',
-      department: 'Molecular Biology',
-    ),
-    AppUser(
-      id: 'u5',
-      fullName: 'Can Öztürk',
-      email: 'can.ozturk@sabanciuniv.edu',
-      department: 'Computer Science and Engineering',
-    ),
-  ];
-
-  /// Passwords keyed by email. Mock only; never do this with real users.
-  static const passwords = {
-    demoEmail: demoPassword,
-    'ayse.yilmaz@sabanciuniv.edu': 'ayse123',
-    'mehmet.kaya@sabanciuniv.edu': 'mehmet123',
-    'zeynep.demir@sabanciuniv.edu': 'zeynep123',
-    'can.ozturk@sabanciuniv.edu': 'can123',
-  };
-
   /// Dates are relative to [now] so the seed events always stay upcoming.
   static List<Event> events([DateTime? now]) {
     final base = now ?? DateTime.now();

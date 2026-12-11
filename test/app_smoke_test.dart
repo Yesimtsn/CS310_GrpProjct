@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sumeet/main.dart';
+
+import 'support/test_accounts.dart';
 
 void main() {
   testWidgets('app starts on Login and a valid login reaches Home', (
     tester,
   ) async {
-    await tester.pumpWidget(const SuMeetApp());
+    await tester.pumpWidget(testApp());
     expect(find.text('Welcome to SuMeet'), findsOneWidget);
 
     await tester.enterText(

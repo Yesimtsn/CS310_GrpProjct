@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/mock_data.dart';
 import 'firebase_options.dart';
 import 'routes.dart';
+import 'services/auth_repository.dart';
 import 'services/auth_service.dart';
 import 'services/event_repository.dart';
 import 'services/event_service.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   runApp(
     SuMeetApp(
       prefs: prefs,
+      authRepository: FirebaseAuthRepository(),
       eventRepository: FirestoreEventRepository(),
       savedEventsRepository: FirestoreSavedEventsRepository(),
     ),
@@ -28,6 +30,10 @@ Future<void> main() async {
 }
 
 class SuMeetApp extends StatelessWidget {
+  /// Accounts and profiles. The app passes Firebase (see [main]).
+  /// Tests pass an in-memory one; null means in memory with no accounts.
+  final AuthRepository? authRepository;
+
   /// Where events come from. The app passes Firestore (see [main]).
   /// Widget tests leave it null and get in-memory demo events instead,
   /// so they run without Firebase.
@@ -42,6 +48,7 @@ class SuMeetApp extends StatelessWidget {
   const SuMeetApp({
     super.key,
     this.prefs,
+    this.authRepository,
     this.eventRepository,
     this.savedEventsRepository,
   });
@@ -51,7 +58,11 @@ class SuMeetApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => SettingsService(prefs: prefs)),
-        ChangeNotifierProvider(create: (_) => AuthService()),
+        ChangeNotifierProvider(
+          create: (_) => AuthService(
+            repository: authRepository ?? InMemoryAuthRepository(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (_) => EventService(
             repository:
