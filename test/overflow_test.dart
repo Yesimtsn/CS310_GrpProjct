@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sumeet/main.dart';
+
+import 'support/test_accounts.dart';
 
 /// Walks through every screen on small and large phones (portrait) with a
 /// larger system font. A RenderFlex overflow throws, which fails the test.
@@ -58,7 +59,7 @@ void main() {
         tester.platformDispatcher.clearTextScaleFactorTestValue();
       });
 
-      await tester.pumpWidget(const SuMeetApp());
+      await tester.pumpWidget(testApp());
 
       // Login, with error messages visible.
       await tester.enterText(_field('University email'), 'bad');

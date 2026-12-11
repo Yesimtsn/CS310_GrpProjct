@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumeet/data/mock_data.dart';
-import 'package:sumeet/main.dart';
 import 'package:sumeet/services/saved_events_repository.dart';
 import 'package:sumeet/services/saved_events_service.dart';
+
+import 'support/test_accounts.dart';
 
 void main() {
   group('SavedEventsService', () {
@@ -64,7 +65,7 @@ void main() {
   testWidgets('bookmark on Event Detail shows up in My Events > Saved', (
     tester,
   ) async {
-    await tester.pumpWidget(const SuMeetApp());
+    await tester.pumpWidget(testApp());
     await tester.enterText(
       find.widgetWithText(TextFormField, 'University email'),
       'demo@sabanciuniv.edu',

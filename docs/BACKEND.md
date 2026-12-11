@@ -2,7 +2,8 @@
 
 Owner: Kaan İspiroğlu (events on Firestore: Yeşim Tosun).
 
-Demo login: `demo@sabanciuniv.edu` / `demo123`
+Accounts are created with Sign up (Firebase Auth). Tests use the demo
+accounts in `test/support/test_accounts.dart` (`demo@sabanciuniv.edu` / `demo123`).
 
 ## Folder layout
 
@@ -11,11 +12,12 @@ lib/
   main.dart                 providers + MaterialApp
   routes.dart               AppRoutes (named routes)
   models/                   AppUser, Event, EventCategory, EventReport, ReportReason
-  data/                     mock_data.dart (seed users/events), campus_locations.dart
+  data/                     mock_data.dart (seed events for tests), campus_locations.dart
   services/                 AuthService, EventService (ChangeNotifier + Provider)
+                            auth_repository.dart, event_repository.dart (Firebase + in memory)
   utils/                    validators.dart, date_format.dart
   theme/app_theme.dart      AppColors + AppTheme (one palette for every screen)
-  screens/                  UI (placeholders right now, see owners below)
+  screens/                  UI (see owners below)
   widgets/                  shared widgets
 ```
 
@@ -24,12 +26,11 @@ lib/
 | Screen | File | Owner |
 |---|---|---|
 | Login, Sign up | `screens/auth/` | Burak |
+| Auth gate (session restore) | `screens/auth/auth_gate.dart` | Kaan |
 | Home (event feed) | `screens/home/home_screen.dart` | Burak |
 | Event Detail (+ Report sheet) | `screens/events/event_detail_screen.dart` | Yeşim |
-| Create Event | `screens/events/create_event_screen.dart` | Yeşim |
-| Edit Event, My Events, Profile | | not assigned yet |
-
-The placeholders only exist so the app compiles. Replace them as you go.
+| Create Event, Edit Event | `screens/events/` | Yeşim |
+| My Events, Profile | `screens/my_events/`, `screens/profile/` | Burak |
 
 ## Using the services
 
@@ -55,11 +56,14 @@ message you can show the user.
 
 | Member | Notes |
 |---|---|
-| `currentUser`, `isLoggedIn` | |
-| `login(email, password)` | `String?` error |
-| `signUp(fullName:, email:, department:, password:)` | logs the user in on success |
-| `logout()` | then go to `AppRoutes.login` |
-| `userById(id)`, `usersByIds(ids)` | for organizer and attendee names |
+| `currentUser`, `isLoggedIn` | `currentUser.id` is the Firebase uid |
+| `isInitializing` | true while a saved session loads on app start (AuthGate shows a spinner) |
+| `login(email, password)` | `Future<String?>` error |
+| `signUp(fullName:, email:, department:, password:)` | `Future<String?>`; saves `users/{uid}` and logs in |
+| `logout()` | then `pushNamedAndRemoveUntil(AppRoutes.login, (_) => false)` |
+| `sendPasswordReset(email)` | `Future<String?>`; Forgot password on Login |
+| `updateProfile(fullName:, department:)` | `Future<String?>`; for editing the profile (Burak) |
+| `userById(id)`, `usersByIds(ids)` | organizer and attendee names, from the `users` collection |
 
 ### EventService
 
@@ -106,7 +110,8 @@ Routes: `login` (start), `signUp`, `home` (bottom bar shell), `eventDetail`,
 
 ## Tests
 
-`flutter test` runs the unit tests for validators and services.
+`flutter test` runs the unit and widget tests without Firebase. Start the app
+in a widget test with `testApp()` from `test/support/test_accounts.dart`.
 
 ## Events on Firestore (Step 3)
 
@@ -135,6 +140,40 @@ screen ──> EventService (rules, Future<String?>) ──> repository ──> 
   take the last spot and a user can't report twice.
 - Slow requests stop after 10 seconds with a message instead of hanging.
 - Tests use `InMemoryEventRepository` with the demo events in `mock_data.dart`.
+
+## Authentication and users (Step 3)
+
+```
+Firebase Auth ──authStateChanges()──> FirebaseAuthRepository.uidChanges()
+   ──> AuthService loads users/{uid} ──> currentUser
+   ──context.watch──> AuthGate (spinner / Login / Home), every screen
+
+Firestore users/ ──snapshots()──> watchProfiles() ──> AuthService.userById
+   ──> organizer and attendee names on Event Detail
+
+Login / Sign up / Reset / Edit profile:
+screen ──> AuthService (validators, Future<String?>) ──> repository ──> Firebase
+      <── SnackBar with null/error
+```
+
+| Collection | Document id | Fields |
+|---|---|---|
+| `users` | Firebase uid | `fullName`, `email`, `department`, `updatedAt` |
+
+- `AppUser.id` is the Firebase uid, so `organizerId` and `attendeeIds` in
+  events (and `users/{uid}/saved` bookmarks) all use uids.
+- Firebase keeps the session on the phone. On start, `AuthGate` (the first
+  route) shows Home if a session was restored, otherwise Login.
+- Logout clears the back stack, so Back can't return to Home.
+- Firebase error codes become messages in
+  `FirebaseAuthRepository.messageForCode`: wrong password, email already in
+  use, weak password, too many attempts, no connection.
+- Only `lib/services/auth_repository.dart` imports `firebase_auth`.
+- Rules: anyone signed in can read profiles; each user can only write their
+  own `users/{uid}`, with the email of their account. Saved bookmarks under
+  `users/{uid}/saved` have their own rule (see Saved events).
+- Tests use `InMemoryAuthRepository` with the accounts in
+  `test/support/test_accounts.dart`.
 
 ## Saved events (bookmarks)
 

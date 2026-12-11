@@ -20,6 +20,7 @@ The app stores events in Cloud Firestore.
    they contain no private keys.
 4. Firestore rules are in [`firestore.rules`](firestore.rules); paste them into
    Firebase console > Firestore Database > Rules.
+5. Firebase console > Authentication > Sign-in method: enable **Email/Password**.
 
 ## Running
 
@@ -29,7 +30,9 @@ flutter run
 flutter test
 ```
 
-Demo login: `demo@sabanciuniv.edu` / `demo123`. See [docs/BACKEND.md](docs/BACKEND.md) for the data and logic layer.
+There are no built-in accounts: create one with **Sign up** (any `@sabanciuniv.edu`
+email). You stay signed in after restarting the app until you log out.
+See [docs/BACKEND.md](docs/BACKEND.md) for the data and logic layer.
 
 ## Screens
 

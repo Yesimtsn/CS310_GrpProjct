@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sumeet/main.dart';
+
+import 'support/test_accounts.dart';
 
 Future<void> _login(WidgetTester tester) async {
-  await tester.pumpWidget(const SuMeetApp());
+  await tester.pumpWidget(testApp());
   await tester.enterText(
     find.widgetWithText(TextFormField, 'University email'),
     'demo@sabanciuniv.edu',
