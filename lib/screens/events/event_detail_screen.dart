@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/event_card.dart';
+import '../../widgets/events_load_state.dart';
 import '../../widgets/report_sheet.dart';
 
 /// Event screen. See CS310_Group30_Step2.1 wireframes.
@@ -17,6 +18,10 @@ import '../../widgets/report_sheet.dart';
 ///
 /// Route argument: the event id (String).
 /// Organizer sees Edit + Cancel event; everyone else sees Join / Leave.
+///
+/// Data flow: Firestore `events` stream -> EventService -> this screen
+/// (context.watch). Join / Leave / Cancel / Report write through
+/// EventService, and the screen redraws when Firestore sends the change.
 class EventDetailScreen extends StatelessWidget {
   const EventDetailScreen({super.key});
 
@@ -26,8 +31,12 @@ class EventDetailScreen extends StatelessWidget {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _join(BuildContext context, Event event, String userId) {
-    final error = context.read<EventService>().joinEvent(event.id, userId);
+  Future<void> _join(BuildContext context, Event event, String userId) async {
+    final error = await context.read<EventService>().joinEvent(
+      event.id,
+      userId,
+    );
+    if (!context.mounted) return;
     _snack(
       context,
       error ?? 'You joined. Reminder set for 1 hour before the start.',
@@ -43,7 +52,11 @@ class EventDetailScreen extends StatelessWidget {
       cancelLabel: 'Cancel',
     );
     if (!ok || !context.mounted) return;
-    final error = context.read<EventService>().leaveEvent(event.id, userId);
+    final error = await context.read<EventService>().leaveEvent(
+      event.id,
+      userId,
+    );
+    if (!context.mounted) return;
     _snack(context, error ?? 'You left the event.');
   }
 
@@ -65,9 +78,14 @@ class EventDetailScreen extends StatelessWidget {
     // Grab these before popping; this screen's context goes away after pop.
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final error = context.read<EventService>().cancelEvent(event.id, userId);
+    final error = await context.read<EventService>().cancelEvent(
+      event.id,
+      userId,
+    );
     if (error != null) {
-      _snack(context, error);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
       return;
     }
     navigator.pop();
@@ -77,11 +95,12 @@ class EventDetailScreen extends StatelessWidget {
   Future<void> _report(BuildContext context, Event event, String userId) async {
     final reason = await showReportSheet(context);
     if (reason == null || !context.mounted) return;
-    final error = context.read<EventService>().reportEvent(
+    final error = await context.read<EventService>().reportEvent(
       event.id,
       userId,
       reason,
     );
+    if (!context.mounted) return;
     _snack(context, error ?? 'Report submitted');
   }
 
@@ -89,8 +108,17 @@ class EventDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = ModalRoute.of(context)!.settings.arguments as String;
     final auth = context.watch<AuthService>();
-    final event = context.watch<EventService>().eventById(id);
+    final events = context.watch<EventService>();
+    final event = events.eventById(id);
     final me = auth.currentUser;
+
+    // Still loading, or loading failed: spinner / error + Retry.
+    if (events.isLoading || events.loadError != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Event')),
+        body: const EventsLoadState(child: SizedBox.shrink()),
+      );
+    }
 
     if (event == null || me == null) {
       return Scaffold(
@@ -280,9 +308,8 @@ class _InfoRow extends StatelessWidget {
               text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.textPrimary),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.textPrimary),
             ),
           ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing!],
@@ -342,10 +369,8 @@ class _FullBadge extends StatelessWidget {
       ),
       child: Text(
         'FULL',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-        ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
       ),
     );
   }

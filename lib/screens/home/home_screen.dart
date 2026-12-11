@@ -6,6 +6,7 @@ import '../../routes.dart';
 import '../../services/event_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/event_card.dart';
+import '../../widgets/events_load_state.dart';
 
 /// Home screen (event feed). See CS310_Group30_Step2.1 wireframes.
 /// Owner: Burak Ala
@@ -108,24 +109,27 @@ class _HomeScreenState extends State<HomeScreen> {
             onSelected: (i) => setState(() => _date = DateFilter.values[i]),
           ),
           Expanded(
-            child: events.isEmpty
-                ? _EmptyState(searching: _query.trim().isNotEmpty)
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-                    itemCount: events.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 16),
-                    itemBuilder: (context, i) {
-                      final event = events[i];
-                      return EventCard(
-                        event: event,
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.eventDetail,
-                          arguments: event.id,
-                        ),
-                      );
-                    },
-                  ),
+            // Spinner while Firestore loads, error + Retry if it fails.
+            child: EventsLoadState(
+              child: events.isEmpty
+                  ? _EmptyState(searching: _query.trim().isNotEmpty)
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                      itemCount: events.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 16),
+                      itemBuilder: (context, i) {
+                        final event = events[i];
+                        return EventCard(
+                          event: event,
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.eventDetail,
+                            arguments: event.id,
+                          ),
+                        );
+                      },
+                    ),
+            ),
           ),
         ],
       ),

@@ -8,6 +8,7 @@ import '../../services/event_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/confirmation_dialog.dart';
+import '../../widgets/events_load_state.dart';
 
 /// My Events screen: Joined and Created tabs, each event a card with a
 /// Leave / Cancel event action. See CS310_Group30_Step2.1 wireframes.
@@ -34,21 +35,23 @@ class MyEventsScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            _EventList(
-              events: joined,
-              emptyText: 'You have not joined any events yet.',
-              actionLabel: 'Leave',
-              onAction: (e) => _leave(context, e, me!.id),
-            ),
-            _EventList(
-              events: created,
-              emptyText: 'You have not created any events yet.',
-              actionLabel: 'Cancel event',
-              onAction: (e) => _cancel(context, e, me!.id),
-            ),
-          ],
+        body: EventsLoadState(
+          child: TabBarView(
+            children: [
+              _EventList(
+                events: joined,
+                emptyText: 'You have not joined any events yet.',
+                actionLabel: 'Leave',
+                onAction: (e) => _leave(context, e, me!.id),
+              ),
+              _EventList(
+                events: created,
+                emptyText: 'You have not created any events yet.',
+                actionLabel: 'Cancel event',
+                onAction: (e) => _cancel(context, e, me!.id),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -70,7 +73,11 @@ class MyEventsScreen extends StatelessWidget {
       destructive: true,
     );
     if (!ok || !context.mounted) return;
-    final error = context.read<EventService>().leaveEvent(event.id, userId);
+    final error = await context.read<EventService>().leaveEvent(
+      event.id,
+      userId,
+    );
+    if (!context.mounted) return;
     _snack(context, error ?? 'You left the event.');
   }
 
@@ -84,7 +91,11 @@ class MyEventsScreen extends StatelessWidget {
       destructive: true,
     );
     if (!ok || !context.mounted) return;
-    final error = context.read<EventService>().cancelEvent(event.id, userId);
+    final error = await context.read<EventService>().cancelEvent(
+      event.id,
+      userId,
+    );
+    if (!context.mounted) return;
     _snack(context, error ?? 'Event cancelled.');
   }
 }

@@ -34,9 +34,8 @@ class _ReportSheetState extends State<_ReportSheet> {
           children: [
             Text(
               'Report event',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             RadioGroup<ReportReason>(

@@ -1,24 +1,41 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'data/mock_data.dart';
+import 'firebase_options.dart';
 import 'routes.dart';
 import 'services/auth_service.dart';
+import 'services/event_repository.dart';
 import 'services/event_service.dart';
 import 'theme/app_theme.dart';
 
-void main() {
-  runApp(const SuMeetApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(SuMeetApp(eventRepository: FirestoreEventRepository()));
 }
 
 class SuMeetApp extends StatelessWidget {
-  const SuMeetApp({super.key});
+  /// Where events come from. The app passes Firestore (see [main]).
+  /// Widget tests leave it null and get in-memory demo events instead,
+  /// so they run without Firebase.
+  final EventRepository? eventRepository;
+
+  const SuMeetApp({super.key, this.eventRepository});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthService()),
-        ChangeNotifierProvider(create: (_) => EventService()),
+        ChangeNotifierProvider(
+          create: (_) => EventService(
+            repository:
+                eventRepository ??
+                InMemoryEventRepository(initial: MockData.events()),
+          ),
+        ),
       ],
       child: MaterialApp(
         title: 'SuMeet',

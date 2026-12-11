@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +12,9 @@ import '../../widgets/event_form.dart';
 /// Edit Event (2.1 "Edit Event" wireframe): the Create form pre-filled with
 /// the event's data. Opened by the organizer from Event Detail.
 /// Owner: Yeşim Tosun
+///
+/// Data flow: form -> EventService.updateEvent -> Firestore document update.
+/// Event Detail updates by itself from the live stream.
 class EditEventScreen extends StatelessWidget {
   const EditEventScreen({super.key});
 
@@ -19,7 +24,7 @@ class EditEventScreen extends StatelessWidget {
     String userId,
     EventFormData data,
   ) async {
-    final error = context.read<EventService>().updateEvent(
+    final error = await context.read<EventService>().updateEvent(
       eventId: event.id,
       userId: userId,
       title: data.title,
@@ -29,6 +34,7 @@ class EditEventScreen extends StatelessWidget {
       maxParticipants: data.maxParticipants,
       description: data.description,
     );
+    if (!context.mounted) return;
     if (error != null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -36,10 +42,15 @@ class EditEventScreen extends StatelessWidget {
       return;
     }
 
+    // Not awaited: the form's spinner stops now, while the dialog shows.
+    unawaited(_confirmAndClose(context, data.title));
+  }
+
+  Future<void> _confirmAndClose(BuildContext context, String title) async {
     await showConfirmationDialog(
       context: context,
       title: 'Changes saved',
-      message: '${data.title} has been updated.',
+      message: '$title has been updated.',
     );
     if (!context.mounted) return;
     Navigator.pop(context); // back to Event Detail
@@ -92,7 +103,9 @@ class _MessageScaffold extends StatelessWidget {
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(120, 44)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(120, 44),
+                ),
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Go back'),
               ),

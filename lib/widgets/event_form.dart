@@ -26,12 +26,14 @@ class EventFormData {
 }
 
 /// Create / Edit event form (2.1 "Create Event" wireframe).
-/// Calls [onSubmit] only when every field is valid.
+/// Calls [onSubmit] only when every field is valid. While the returned
+/// Future runs (saving to Firestore) the button shows a spinner and is
+/// disabled, so a slow connection can't create the event twice.
 /// Pass [initialEvent] to pre-fill it (Edit Event can reuse this widget).
 class EventForm extends StatefulWidget {
   final Event? initialEvent;
   final String submitLabel;
-  final ValueChanged<EventFormData> onSubmit;
+  final Future<void> Function(EventFormData data) onSubmit;
 
   const EventForm({
     super.key,
@@ -46,6 +48,7 @@ class EventForm extends StatefulWidget {
 
 class _EventFormState extends State<EventForm> {
   final _formKey = GlobalKey<FormState>();
+  bool _saving = false;
 
   late final TextEditingController _titleCtrl;
   late final TextEditingController _dateCtrl;
@@ -130,20 +133,27 @@ class _EventFormState extends State<EventForm> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    widget.onSubmit(
-      EventFormData(
-        title: _titleCtrl.text.trim(),
-        category: _category!,
-        dateTime: _dateTime!,
-        location: _location!,
-        maxParticipants: int.parse(_maxCtrl.text.trim()),
-        description: _descriptionCtrl.text.trim(),
-      ),
-    );
+    setState(() => _saving = true);
+    try {
+      await widget.onSubmit(
+        EventFormData(
+          title: _titleCtrl.text.trim(),
+          category: _category!,
+          dateTime: _dateTime!,
+          location: _location!,
+          maxParticipants: int.parse(_maxCtrl.text.trim()),
+          description: _descriptionCtrl.text.trim(),
+        ),
+      );
+    } finally {
+      // The screen may have closed after a successful save.
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -246,8 +256,14 @@ class _EventFormState extends State<EventForm> {
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: _submit,
-              child: Text(widget.submitLabel),
+              onPressed: _saving ? null : _submit,
+              child: _saving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(widget.submitLabel),
             ),
           ],
         ),

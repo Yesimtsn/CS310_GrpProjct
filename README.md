@@ -8,6 +8,19 @@ For now, students who want to organize a spontaneous activity rely on group chat
 - Flutter 3.47.6 (stable), Dart 3.13.5
 - An Android emulator or iOS simulator (the UI is also tested with `flutter test`)
 
+## Firebase setup (once per laptop)
+
+The app stores events in Cloud Firestore.
+
+1. Install the CLIs: `npm install -g firebase-tools` and `dart pub global activate flutterfire_cli`.
+2. `firebase login` with an account that is a member of the SuMeet Firebase project.
+3. In the project folder: `flutterfire configure` and pick the SuMeet project (Android + iOS).
+   This writes `lib/firebase_options.dart`, `android/app/google-services.json` and
+   `ios/Runner/GoogleService-Info.plist`. These are committed so the TAs can run the app;
+   they contain no private keys.
+4. Firestore rules are in [`firestore.rules`](firestore.rules); paste them into
+   Firebase console > Firestore Database > Rules.
+
 ## Running
 
 ```
@@ -20,4 +33,4 @@ Demo login: `demo@sabanciuniv.edu` / `demo123`. See [docs/BACKEND.md](docs/BACKE
 
 ## Screens
 
-Login, Sign up, Home (event feed with search and filters), Event Detail (with report sheet), Create Event, Edit Event, My Events (Joined / Created, with Leave and Cancel event) and Profile. Data is in memory and resets when the app restarts.
+Login, Sign up, Home (event feed with search and filters), Event Detail (with report sheet), Create Event, Edit Event, My Events (Joined / Created, with Leave and Cancel event) and Profile. Events are stored in Cloud Firestore (`events` and `reports` collections) and update live on every screen. `flutter test` uses an in-memory copy of the data, so tests run without Firebase.

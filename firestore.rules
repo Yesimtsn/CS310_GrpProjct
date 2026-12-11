@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// SuMeet Firestore rules. Paste into Firebase console > Firestore > Rules.
+//
+// events/{eventId}               anyone signed in can read; only the
+//                                organizer can edit or delete; others may
+//                                only add/remove themselves as attendees.
+// reports/{eventId_reporterId}   a user can create one report per event,
+//                                with their own id; nobody can change it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /events/{eventId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.organizerId == request.auth.uid
+        && request.resource.data.attendeeIds == [request.auth.uid];
+
+      allow delete: if signedIn()
+        && resource.data.organizerId == request.auth.uid;
+
+      // Organizer edits details (not the organizer or the attendee list).
+      allow update: if signedIn()
+        && resource.data.organizerId == request.auth.uid
+        && request.resource.data.organizerId == resource.data.organizerId
+        && request.resource.data.attendeeIds == resource.data.attendeeIds;
+
+      // Anyone signed in joins or leaves: only attendeeIds changes, and only
+      // by adding or removing their own id.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['attendeeIds'])
+        && (
+          request.resource.data.attendeeIds.toSet()
+            .difference(resource.data.attendeeIds.toSet())
+            == [request.auth.uid].toSet()
+          || resource.data.attendeeIds.toSet()
+            .difference(request.resource.data.attendeeIds.toSet())
+            == [request.auth.uid].toSet()
+        );
+    }
+
+    match /reports/{reportId} {
+      // Lets the app check "already reported" for the user's own report id.
+      allow read: if signedIn()
+        && reportId.matches('.*_' + request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.reporterId == request.auth.uid
+        && reportId == request.resource.data.eventId + '_' + request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

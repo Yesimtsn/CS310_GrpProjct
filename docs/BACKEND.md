@@ -1,8 +1,6 @@
 # SuMeet data and logic layer
 
-Owner: Kaan İspiroğlu. Everything here is in memory for now, so data resets
-when the app restarts. Later steps can replace the inside of the services with
-a real backend without changing the screens.
+Owner: Kaan İspiroğlu (events on Firestore: Yeşim Tosun).
 
 Demo login: `demo@sabanciuniv.edu` / `demo123`
 
@@ -109,3 +107,30 @@ Routes: `login` (start), `signUp`, `home` (bottom bar shell), `eventDetail`,
 ## Tests
 
 `flutter test` runs the unit tests for validators and services.
+
+## Events on Firestore (Step 3)
+
+```
+Firestore events/ ──snapshots()──> FirestoreEventRepository.watchEvents()
+   ──Event.fromMap──> List<Event> ──> EventService (isLoading, loadError, list)
+   ──context.watch──> Home, Event Detail, My Events, Profile
+
+Create / Edit / Join / Leave / Cancel / Report:
+screen ──> EventService (rules, Future<String?>) ──> repository ──> Firestore
+      <── SnackBar with null/error            (screens redraw from the stream)
+```
+
+| Collection | Document id | Fields |
+|---|---|---|
+| `events` | auto id | `title`, `category` (enum name), `dateTime` (Timestamp), `location`, `maxParticipants`, `description`, `organizerId`, `attendeeIds` (list of user ids), `imageUrl`, `createdAt` |
+| `reports` | `eventId_reporterId` | `eventId`, `reporterId`, `reason` (enum name), `createdAt` |
+
+- Only `lib/services/event_repository.dart` imports `cloud_firestore` (plus the
+  `Timestamp` conversion in the models). Screens use `EventService` only.
+- `EventService` actions now return `Future<String?>`, so `await` them.
+- `isLoading` / `loadError` / `retry()` back the shared `EventsLoadState`
+  widget (spinner, error + Retry); each screen shows its own empty message.
+- Joining and reporting run in Firestore transactions, so two people can't
+  take the last spot and a user can't report twice.
+- Slow requests stop after 10 seconds with a message instead of hanging.
+- Tests use `InMemoryEventRepository` with the demo events in `mock_data.dart`.
