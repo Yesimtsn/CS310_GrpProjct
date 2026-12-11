@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/event.dart';
 import '../../routes.dart';
 import '../../services/event_service.dart';
+import '../../services/settings_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/event_card.dart';
 import '../../widgets/events_load_state.dart';
@@ -19,12 +20,32 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   /// null = "All".
-  EventCategory? _category;
-  DateFilter _date = DateFilter.any;
+  late EventCategory? _category;
+  late DateFilter _date;
 
   /// Search bar text; matched against title, location and description.
   final _searchCtrl = TextEditingController();
   String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // Start from the filters the user chose last time (Shared Preferences).
+    final settings = context.read<SettingsService>();
+    _category = settings.homeCategory;
+    _date = settings.homeDate;
+  }
+
+  void _setFilters(EventCategory? category, DateFilter date) {
+    setState(() {
+      _category = category;
+      _date = date;
+    });
+    context.read<SettingsService>().setHomeFilters(
+      category: category,
+      date: date,
+    );
+  }
 
   @override
   void dispose() {
@@ -59,11 +80,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            const Text(
+            Text(
               'SuMeet',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],
@@ -99,14 +120,13 @@ class _HomeScreenState extends State<HomeScreen> {
           _FilterRow(
             labels: ['All', ...EventCategory.values.map((c) => c.label)],
             selected: _category == null ? 0 : _category!.index + 1,
-            onSelected: (i) => setState(
-              () => _category = i == 0 ? null : EventCategory.values[i - 1],
-            ),
+            onSelected: (i) =>
+                _setFilters(i == 0 ? null : EventCategory.values[i - 1], _date),
           ),
           _FilterRow(
             labels: DateFilter.values.map((d) => d.label).toList(),
             selected: _date.index,
-            onSelected: (i) => setState(() => _date = DateFilter.values[i]),
+            onSelected: (i) => _setFilters(_category, DateFilter.values[i]),
           ),
           Expanded(
             // Spinner while Firestore loads, error + Retry if it fails.
@@ -165,14 +185,14 @@ class _FilterRow extends StatelessWidget {
             selected: isSelected,
             showCheckmark: false,
             onSelected: (_) => onSelected(i),
-            backgroundColor: AppColors.surface,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             selectedColor: AppColors.primary,
             side: BorderSide(
-              color: isSelected ? AppColors.primary : AppColors.border,
+              color: isSelected ? AppColors.primary : Theme.of(context).colorScheme.outlineVariant,
             ),
             shape: const StadiumBorder(),
             labelStyle: TextStyle(
-              color: isSelected ? Colors.white : AppColors.textPrimary,
+              color: isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w500,
             ),
           );
@@ -194,10 +214,10 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.event_busy_outlined,
               size: 48,
-              color: AppColors.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 12),
             Text(
@@ -206,7 +226,7 @@ class _EmptyState extends StatelessWidget {
                   : 'No events match these filters.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.textSecondary),
+                  ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
