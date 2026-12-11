@@ -71,4 +71,33 @@ void main() {
     expect(find.text('Incorrect email or password'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
   });
+
+  testWidgets('forgot password sends a reset link', (tester) async {
+    // Small phone with large text: the dialog must not overflow.
+    tester.view.physicalSize = const Size(320, 568) * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+
+    final repo = _accounts();
+    await tester.pumpWidget(SuMeetApp(authRepository: repo));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'University email'),
+      MockData.demoEmail,
+    );
+    await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset password'), findsOneWidget);
+
+    await tester.tap(find.text('Send link'));
+    await tester.pumpAndSettle();
+    expect(repo.resetEmails, [MockData.demoEmail]);
+    expect(find.textContaining('reset link is on its way'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
