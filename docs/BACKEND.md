@@ -128,6 +128,7 @@ screen ──> EventService (rules, Future<String?>) ──> repository ──> 
 | Collection | Document id | Fields |
 |---|---|---|
 | `events` | auto id | `title`, `category` (enum name), `dateTime` (Timestamp), `location`, `maxParticipants`, `description`, `organizerId`, `attendeeIds` (list of user ids), `imageUrl`, `createdAt` |
+| `users/{uid}/saved` | event id | `eventId`, `savedAt` (one document per bookmarked event, per user) |
 | `reports` | `eventId_reporterId` | `eventId`, `reporterId`, `reason` (enum name), `createdAt` |
 
 - Only `lib/services/event_repository.dart` imports `cloud_firestore` (plus the
@@ -170,6 +171,16 @@ screen ──> AuthService (validators, Future<String?>) ──> repository ─�
 - Only `lib/services/auth_repository.dart` imports `firebase_auth`.
 - Rules: anyone signed in can read profiles; each user can only write their
   own `users/{uid}`, with the email of their account. Saved bookmarks under
-  `users/{uid}/saved` need their own rule (Yeşim).
+  `users/{uid}/saved` have their own rule (see Saved events).
 - Tests use `InMemoryAuthRepository` with the accounts in
   `test/support/test_accounts.dart`.
+
+## Saved events (bookmarks)
+
+Owner: Yeşim Tosun. `SavedEventsService` follows the logged-in user through a
+`ChangeNotifierProxyProvider<AuthService, SavedEventsService>` in `main.dart`:
+on login it starts listening to `users/{uid}/saved`, on logout it clears.
+Event Detail shows a bookmark button; My Events has a Saved tab (with its own
+loading and error state). Cancelled events drop out of the list
+automatically because the tab only shows saved ids that are still in
+`EventService.upcomingEvents`.
