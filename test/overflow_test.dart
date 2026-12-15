@@ -115,6 +115,12 @@ void main() {
       await _tab(tester, 'My Events');
       await _tap(tester, find.text('Created'));
       await _tab(tester, 'Profile');
+      await _tap(tester, find.text('Dark mode'));
+      await _tap(tester, find.text('Dark mode'));
+      await _tap(tester, find.text('Edit profile'));
+      _noError(tester, 'open Edit profile');
+      // Saving unchanged valid values goes back to Profile by itself.
+      await _tap(tester, find.text('Save changes'));
 
       expect(tester.takeException(), isNull);
     });

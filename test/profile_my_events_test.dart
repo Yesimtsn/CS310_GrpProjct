@@ -25,6 +25,7 @@ Future<void> _openTab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  editProfileTests();
   testWidgets('profile shows the user, counters and logs out', (tester) async {
     await _login(tester);
     await _openTab(tester, 'Profile');
@@ -86,5 +87,45 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Cancel event'));
     await tester.pumpAndSettle();
     expect(tester.widgetList(cancel).length, before - 1);
+  });
+}
+
+void editProfileTests() {
+  testWidgets('edit profile saves the new name and department', (tester) async {
+    await _login(tester);
+    await _openTab(tester, 'Profile');
+    await tester.ensureVisible(find.text('Edit profile'));
+    await tester.tap(find.text('Edit profile'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full name'),
+      'Burak Ala',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Department'),
+      'Computer Science',
+    );
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profile updated'), findsOneWidget);
+    expect(find.text('Burak Ala'), findsOneWidget);
+    expect(find.text('Computer Science'), findsOneWidget);
+  });
+
+  testWidgets('edit profile shows errors for empty fields', (tester) async {
+    await _login(tester);
+    await _openTab(tester, 'Profile');
+    await tester.ensureVisible(find.text('Edit profile'));
+    await tester.tap(find.text('Edit profile'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Full name'), '');
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full name is required'), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
   });
 }
