@@ -6,6 +6,7 @@ import 'screens/events/create_event_screen.dart';
 import 'screens/events/edit_event_screen.dart';
 import 'screens/events/event_detail_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/profile/edit_profile_screen.dart';
 
 /// Named routes (see the 2.1 navigation flow).
 ///
@@ -20,6 +21,7 @@ class AppRoutes {
   static const eventDetail = '/event';
   static const createEvent = '/event/create';
   static const editEvent = '/event/edit';
+  static const editProfile = '/profile/edit';
 
   static Map<String, WidgetBuilder> get table => {
     login: (_) => const AuthGate(),
@@ -28,5 +30,6 @@ class AppRoutes {
     eventDetail: (_) => const EventDetailScreen(),
     createEvent: (_) => const CreateEventScreen(),
     editEvent: (_) => const EditEventScreen(),
+    editProfile: (_) => const EditProfileScreen(),
   };
 }
