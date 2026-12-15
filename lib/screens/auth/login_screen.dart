@@ -91,11 +91,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Text(
-                    'Welcome to SuMeet',
+                  // "Welcome to" + SuMeet in italic, like the logo.
+                  Text.rich(
+                    TextSpan(
+                      text: 'Welcome to ',
+                      children: const [
+                        TextSpan(
+                          text: 'SuMeet',
+                          style: TextStyle(fontStyle: FontStyle.italic),
+                        ),
+                      ],
+                    ),
                     textAlign: TextAlign.center,
-                    style: text.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    style: text.headlineMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),

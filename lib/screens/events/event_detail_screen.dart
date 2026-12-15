@@ -184,22 +184,31 @@ class EventDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          EventCoverImage(imageUrl: event.imageUrl, height: 180),
+          // Gradient header in the category's colours (no picture).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: EventGradientBox(
+              category: event.category,
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CategoryTag(category: event.category, onGradient: true),
+                  const SizedBox(height: 16),
+                  Text(
+                    event.title,
+                    style: text.headlineSmall?.copyWith(height: 1.15),
+                  ),
+                ],
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  event.title,
-                  style: text.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                CategoryTag(label: event.category.label),
-                const SizedBox(height: 16),
+                const SizedBox(height: 4),
                 _InfoRow(
                   icon: Icons.calendar_today_outlined,
                   text: DateFormatter.detail(event.dateTime),
@@ -212,19 +221,14 @@ class EventDetailScreen extends StatelessWidget {
                 _InfoRow(
                   icon: Icons.group_outlined,
                   text: event.capacityLabel,
-                  trailing: event.isFull ? const _FullBadge() : null,
+                  trailing: event.isFull ? const FullBadge() : null,
                 ),
                 if (event.description.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(event.description, style: text.bodyMedium),
                 ],
                 const SizedBox(height: 24),
-                Text(
-                  'Attendees',
-                  style: text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('Attendees', style: text.titleMedium),
                 const SizedBox(height: 8),
                 for (final user in attendees)
                   _AttendeeTile(
@@ -321,7 +325,11 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          Icon(
+            icon,
+            size: 18,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -371,26 +379,6 @@ class _AttendeeTile extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FullBadge extends StatelessWidget {
-  const _FullBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.error,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        'FULL',
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
       ),
     );
   }

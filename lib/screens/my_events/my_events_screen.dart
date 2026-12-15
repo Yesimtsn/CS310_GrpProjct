@@ -7,8 +7,10 @@ import '../../services/auth_service.dart';
 import '../../services/event_service.dart';
 import '../../services/saved_events_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/category_style.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/confirmation_dialog.dart';
+import '../../widgets/event_card.dart';
 import '../../widgets/events_load_state.dart';
 
 /// My Events screen: Joined, Created and Saved tabs, each event a card with
@@ -144,8 +146,9 @@ class _SavedTab extends StatelessWidget {
               Text(
                 error,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
@@ -163,7 +166,8 @@ class _SavedTab extends StatelessWidget {
     }
     return _EventList(
       events: events,
-      emptyText: 'No saved events yet. Tap the bookmark on an event to save it.',
+      emptyText:
+          'No saved events yet. Tap the bookmark on an event to save it.',
       actionLabel: 'Remove',
       onAction: onRemove,
     );
@@ -192,8 +196,9 @@ class _EventList extends StatelessWidget {
           child: Text(
             emptyText,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       );
@@ -226,60 +231,68 @@ class _MyEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(
-          context,
-          AppRoutes.eventDetail,
-          arguments: event.id,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final style = event.category.styleFor(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    return EventGradientBox(
+      category: event.category,
+      onTap: () => Navigator.pushNamed(
+        context,
+        AppRoutes.eventDetail,
+        arguments: event.id,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CategoryTag(category: event.category, onGradient: true),
+          const SizedBox(height: 10),
+          Text(
+            event.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleLarge?.copyWith(height: 1.15),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${DateFormatter.card(event.dateTime)}  ·  ${event.location}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodySmall?.copyWith(
+              color: style.onGradientSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Wrap so a long label or big system font moves the button to
+          // its own line instead of overflowing on narrow phones.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               Text(
-                event.title,
-                style: text.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurface,
+                event.capacityLabel,
+                style: text.bodyMedium?.copyWith(
+                  color: style.onGradientSecondary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                '${DateFormatter.card(event.dateTime)}  |  ${event.location}',
-                style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 8),
-              // Wrap so a long label or big system font moves the button to
-              // its own line instead of overflowing on narrow phones.
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Text(
-                    event.capacityLabel,
-                    style: text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  OutlinedButton(
-                    onPressed: onAction,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(88, 40),
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
-                    ),
-                    child: Text(actionLabel),
-                  ),
-                ],
+              OutlinedButton(
+                onPressed: onAction,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(88, 40),
+                  backgroundColor: dark
+                      ? Colors.black.withValues(alpha: 0.35)
+                      : Colors.white.withValues(alpha: 0.85),
+                  foregroundColor: AppColors.error,
+                  side: const BorderSide(color: AppColors.error, width: 1.5),
+                ),
+                child: Text(actionLabel),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

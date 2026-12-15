@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../models/event.dart';
 import '../theme/app_theme.dart';
+import '../theme/category_style.dart';
 import '../utils/date_format.dart';
 
-/// Event card shown in the feed (cover, title, category, time | place,
-/// joined / capacity, FULL badge). Same look wherever it appears.
+/// Event card shown in the feed: a gradient box in the category's colours
+/// with the category tag, title, time | place, joined / capacity and a
+/// FULL badge. Same look wherever it appears.
 class EventCard extends StatelessWidget {
   final Event event;
   final VoidCallback onTap;
@@ -14,126 +16,142 @@ class EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = event.category.styleFor(context);
     final text = Theme.of(context).textTheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            EventCoverImage(imageUrl: event.imageUrl, height: 140),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    event.title,
-                    style: text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  CategoryTag(label: event.category.label),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${DateFormatter.card(event.dateTime)}  |  ${event.location}',
-                    style: text.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          event.capacityLabel,
-                          style: text.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      if (event.isFull) const _FullBadge(),
-                    ],
-                  ),
-                ],
-              ),
+
+    return EventGradientBox(
+      category: event.category,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              CategoryTag(category: event.category, onGradient: true),
+              if (event.isFull) const FullBadge(),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            event.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleLarge?.copyWith(height: 1.15),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${DateFormatter.card(event.dateTime)}  ·  ${event.location}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodySmall?.copyWith(
+              color: style.onGradientSecondary,
+              fontWeight: FontWeight.w500,
             ),
-          ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            event.capacityLabel,
+            style: text.bodyMedium?.copyWith(
+              color: style.onGradientSecondary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Rounded box filled with the category's gradient. Used by the feed card,
+/// the My Events cards and the top of Event Detail.
+class EventGradientBox extends StatelessWidget {
+  final EventCategory category;
+  final Widget child;
+  final VoidCallback? onTap;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+
+  const EventGradientBox({
+    super.key,
+    required this.category,
+    required this.child,
+    this.onTap,
+    this.radius = 24,
+    this.padding = const EdgeInsets.all(18),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final style = category.styleFor(context);
+    return Material(
+      borderRadius: BorderRadius.circular(radius),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(gradient: style.linearGradient),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
   }
 }
 
-/// Cover image: network URL, asset path, or the shared placeholder.
-class EventCoverImage extends StatelessWidget {
-  static const placeholderAsset = 'assets/images/event_placeholder.png';
-
-  final String? imageUrl;
-  final double height;
-
-  const EventCoverImage({super.key, this.imageUrl, required this.height});
-
-  @override
-  Widget build(BuildContext context) {
-    final url = imageUrl;
-    final Widget image;
-    if (url == null || url.isEmpty) {
-      image = Image.asset(placeholderAsset, fit: BoxFit.cover);
-    } else if (url.startsWith('http')) {
-      image = Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) =>
-            Image.asset(placeholderAsset, fit: BoxFit.cover),
-      );
-    } else {
-      image = Image.asset(url, fit: BoxFit.cover);
-    }
-    return SizedBox(height: height, width: double.infinity, child: image);
-  }
-}
-
-/// Light-blue category pill.
+/// Category pill in the category's colour. On a gradient it gets a light,
+/// see-through background so it stands out from the colours behind it.
 class CategoryTag extends StatelessWidget {
-  final String label;
-  const CategoryTag({super.key, required this.label});
+  final EventCategory category;
+  final bool onGradient;
+
+  const CategoryTag({
+    super.key,
+    required this.category,
+    this.onGradient = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final style = category.styleFor(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = onGradient
+        ? (dark
+              ? Colors.black.withValues(alpha: 0.35)
+              : Colors.white.withValues(alpha: 0.8))
+        : style.gradient.first.withValues(alpha: dark ? 0.35 : 0.25);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
+        color: background,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        label,
+        category.label,
         style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w500),
+            ?.copyWith(color: style.accent, fontWeight: FontWeight.w700),
       ),
     );
   }
 }
 
-class _FullBadge extends StatelessWidget {
-  const _FullBadge();
+/// "FULL" pill in light red.
+class FullBadge extends StatelessWidget {
+  const FullBadge({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.error,
-        borderRadius: BorderRadius.circular(6),
+        color: const Color(0xFFFFD6D3),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         'FULL',
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(color: AppColors.error, fontWeight: FontWeight.w700),
       ),
     );
   }
