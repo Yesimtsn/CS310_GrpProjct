@@ -27,16 +27,15 @@ class FirestoreSavedEventsRepository implements SavedEventsRepository {
       _db.collection('users').doc(userId).collection('saved');
 
   @override
-  Stream<Set<String>> watchSavedIds(String userId) => _saved(
-    userId,
-  ).snapshots().map((s) => s.docs.map((d) => d.id).toSet());
+  Stream<Set<String>> watchSavedIds(String userId) =>
+      _saved(userId).snapshots().map((s) => s.docs.map((d) => d.id).toSet());
 
   @override
   Future<void> save(String userId, String eventId) => _guard(
-    () => _saved(userId).doc(eventId).set({
-      'eventId': eventId,
-      'savedAt': FieldValue.serverTimestamp(),
-    }),
+    () =>
+        _saved(userId)
+            .doc(eventId)
+            .set({'eventId': eventId, 'savedAt': FieldValue.serverTimestamp()}),
   );
 
   @override

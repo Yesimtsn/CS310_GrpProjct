@@ -5,7 +5,7 @@ import '../../models/event.dart';
 import '../../routes.dart';
 import '../../services/event_service.dart';
 import '../../services/settings_service.dart';
-import '../../theme/app_theme.dart';
+import '../../theme/category_style.dart';
 import '../../widgets/event_card.dart';
 import '../../widgets/events_load_state.dart';
 
@@ -82,9 +82,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 12),
             Text(
               'SuMeet',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onSurface,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontStyle: FontStyle.italic,
               ),
             ),
           ],
@@ -119,6 +118,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           _FilterRow(
             labels: ['All', ...EventCategory.values.map((c) => c.label)],
+            // Each category chip is outlined in its own colour.
+            accents: [
+              null,
+              ...EventCategory.values.map((c) => c.styleFor(context).accent),
+            ],
             selected: _category == null ? 0 : _category!.index + 1,
             onSelected: (i) =>
                 _setFilters(i == 0 ? null : EventCategory.values[i - 1], _date),
@@ -163,10 +167,14 @@ class _FilterRow extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
 
+  /// Optional outline / text colour per chip when not selected.
+  final List<Color?>? accents;
+
   const _FilterRow({
     required this.labels,
     required this.selected,
     required this.onSelected,
+    this.accents,
   });
 
   @override
@@ -180,20 +188,28 @@ class _FilterRow extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           final isSelected = i == selected;
+          final scheme = Theme.of(context).colorScheme;
+          final accent = accents?[i];
           return ChoiceChip(
             label: Text(labels[i]),
             selected: isSelected,
             showCheckmark: false,
             onSelected: (_) => onSelected(i),
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            selectedColor: AppColors.primary,
+            backgroundColor: Colors.transparent,
+            // Selected chip: solid brown (cream text), like a magazine tab.
+            selectedColor: scheme.onSurface,
             side: BorderSide(
-              color: isSelected ? AppColors.primary : Theme.of(context).colorScheme.outlineVariant,
+              color: isSelected
+                  ? scheme.onSurface
+                  : (accent ?? scheme.outlineVariant),
+              width: 1.5,
             ),
             shape: const StadiumBorder(),
             labelStyle: TextStyle(
-              color: isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w500,
+              color: isSelected
+                  ? scheme.surface
+                  : (accent ?? scheme.onSurface),
+              fontWeight: FontWeight.w700,
             ),
           );
         },

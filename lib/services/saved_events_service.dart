@@ -72,8 +72,7 @@ class SavedEventsService extends ChangeNotifier {
           },
           onError: (Object error, StackTrace _) {
             _isLoading = false;
-            _loadError =
-                'Could not load saved events. Check your connection and try again.';
+            _loadError = 'Could not load saved events. Check your connection and try again.';
             notifyListeners();
           },
         );
