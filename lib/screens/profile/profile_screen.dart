@@ -88,6 +88,13 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  Navigator.pushNamed(context, AppRoutes.editProfile),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Edit profile'),
+            ),
+            const SizedBox(height: 16),
             Card(
               child: SwitchListTile(
                 title: const Text('Dark mode'),
