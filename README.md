@@ -6,7 +6,7 @@ For now, students who want to organize a spontaneous activity rely on group chat
 ## Requirements
 
 - Flutter 3.47.6 (stable), Dart 3.13.5
-- An Android emulator or iOS simulator (the UI is also tested with `flutter test`)
+- An Android emulator (the UI is also tested with `flutter test`)
 
 ## Firebase setup (once per laptop)
 
@@ -15,9 +15,11 @@ The app stores events in Cloud Firestore.
 1. Install the CLIs: `npm install -g firebase-tools` and `dart pub global activate flutterfire_cli`.
 2. `firebase login` with an account that is a member of the SuMeet Firebase project.
 3. In the project folder: `flutterfire configure` and pick the SuMeet project (Android + iOS).
-   This writes `lib/firebase_options.dart`, `android/app/google-services.json` and
-   `ios/Runner/GoogleService-Info.plist`. These are committed so the TAs can run the app;
-   they contain no private keys.
+   This writes `lib/firebase_options.dart` and `android/app/google-services.json`.
+   Both are committed so the TAs can run the app; they contain no private keys.
+   `ios/Runner/GoogleService-Info.plist` is not committed. The iOS settings are in
+   `lib/firebase_options.dart`, but the app was not run on iOS, so use an Android
+   emulator.
 4. Firestore rules are in [`firestore.rules`](firestore.rules); paste them into
    Firebase console > Firestore Database > Rules.
 5. Firebase console > Authentication > Sign-in method: enable **Email/Password**.
